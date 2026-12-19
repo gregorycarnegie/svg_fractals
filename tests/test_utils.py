@@ -7,57 +7,16 @@ from fractals.utils import (
     _reduce_vectors,
     _turtle,
     _turtle_vectors,
-    append_instructions,
     dragon,
     generate_sequence,
-    hilbert,
     gosper,
+    hilbert,
     lsystem,
     moore,
     peano,
     reduce_instructions,
     sierpinski_arrowhead,
 )
-
-
-# --- append_instructions ---
-
-
-def test_append_instructions_steps_along_x():
-    # n=0 → cos(n)=1; c=(1,0) → x moves by w, y unchanged
-    x, y, _ = append_instructions(
-        0, (1, 0), 5.0, 0.0, 0.0, np.array([[0.0, 0.0]]), float
-    )
-    assert np.isclose(x, 5.0)
-    assert np.isclose(y, 0.0)
-
-
-def test_append_instructions_steps_along_y():
-    # n=0 → c=(0,1) → y is subtracted, x unchanged
-    x, y, _ = append_instructions(
-        0, (0, 1), 5.0, 0.0, 0.0, np.array([[0.0, 0.0]]), float
-    )
-    assert np.isclose(x, 0.0)
-    assert np.isclose(y, -5.0)
-
-
-def test_append_instructions_appends_point_to_z():
-    z0 = np.array([[0.0, 0.0]])
-    x, y, z = append_instructions(0, (1, 0), 1.0, 0.0, 0.0, z0, float)
-    assert z.shape == (2, 2)
-    assert np.allclose(z[-1], [x, y])
-
-
-def test_append_instructions_int_dtype_rounds_sin():
-    # At n=π/4, sin values ≈ 0.707 → truncated to 0 by int cast, so position stays at origin
-    z_float = append_instructions(
-        np.pi / 4, (1, 0), 1.0, 0.0, 0.0, np.array([[0.0, 0.0]]), float
-    )[2]
-    z_int = append_instructions(
-        np.pi / 4, (1, 0), 1.0, 0.0, 0.0, np.array([[0.0, 0.0]]), int
-    )[2]
-    assert not np.allclose(z_float[-1], z_int[-1])
-
 
 # --- generate_sequence ---
 
@@ -94,6 +53,11 @@ def test_generate_sequence_hilbert_order_1():
 
 def test_lsystem_zero_iterations_returns_axiom():
     assert lsystem("A", {"A": "AB", "B": "A"}, 0) == "A"
+
+
+def test_lsystem_negative_iterations_raises():
+    with pytest.raises(ValueError, match="iterations"):
+        lsystem("A", {"A": "AB"}, -1)
 
 
 def test_lsystem_one_iteration():
@@ -133,6 +97,12 @@ def test_gosper_returns_2d_array(order):
 
 def test_gosper_more_points_with_higher_order():
     assert len(gosper(100, 2, 100, 0)) > len(gosper(100, 1, 100, 0))
+
+
+def test_gosper_scales_proportionally_across_orders():
+    span_1 = np.max(gosper(100, 1).max(axis=0) - gosper(100, 1).min(axis=0))
+    span_4 = np.max(gosper(100, 4).max(axis=0) - gosper(100, 4).min(axis=0))
+    assert span_4 < span_1 * 2
 
 
 @pytest.mark.parametrize("order", [1, 2])
@@ -183,6 +153,16 @@ def test_dragon_more_points_with_higher_order():
     assert len(dragon(100, 2)) > len(dragon(100, 1))
 
 
+@pytest.mark.parametrize(
+    "fn",
+    [hilbert, gosper, peano, moore, sierpinski_arrowhead, dragon],
+)
+@pytest.mark.parametrize("bad_order", [0, -1])
+def test_generators_reject_non_positive_order(fn, bad_order):
+    with pytest.raises(ValueError, match="order must be >= 1"):
+        fn(100, bad_order)
+
+
 # --- _direction_count ---
 
 
@@ -227,7 +207,9 @@ def test_reduce_vector_int_dtype_rounds():
 
 
 def test_reduce_vectors_right_angle_count():
-    assert len(_reduce_vectors(np.pi / 2, (1, 0), float)) == 4
+    vecs = _reduce_vectors(np.pi / 2, (1, 0), float)
+    assert vecs is not None
+    assert len(vecs) == 4
 
 
 def test_reduce_vectors_irrational_returns_none():
@@ -236,6 +218,7 @@ def test_reduce_vectors_irrational_returns_none():
 
 def test_reduce_vectors_c1_right_angle_directions():
     vecs = _reduce_vectors(np.pi / 2, (1, 0), float)
+    assert vecs is not None
     assert np.allclose(vecs[0], (1.0, 0.0))
     assert np.allclose(vecs[1], (0.0, -1.0))
     assert np.allclose(vecs[2], (-1.0, 0.0))
@@ -244,6 +227,7 @@ def test_reduce_vectors_c1_right_angle_directions():
 
 def test_reduce_vectors_int_dtype_rounds():
     vecs = _reduce_vectors(np.pi / 2, (1, 0), int)
+    assert vecs is not None
     assert all(v[0] in (-1.0, 0.0, 1.0) and v[1] in (-1.0, 0.0, 1.0) for v in vecs)
 
 
@@ -251,7 +235,9 @@ def test_reduce_vectors_int_dtype_rounds():
 
 
 def test_turtle_vectors_right_angle_count():
-    assert len(_turtle_vectors(np.pi / 2, 0.0)) == 4
+    vecs = _turtle_vectors(np.pi / 2, 0.0)
+    assert vecs is not None
+    assert len(vecs) == 4
 
 
 def test_turtle_vectors_irrational_returns_none():
@@ -260,6 +246,7 @@ def test_turtle_vectors_irrational_returns_none():
 
 def test_turtle_vectors_start_angle_zero():
     vecs = _turtle_vectors(np.pi / 2, 0.0)
+    assert vecs is not None
     assert np.allclose(vecs[0], (1.0, 0.0))
     assert np.allclose(vecs[1], (0.0, 1.0))
     assert np.allclose(vecs[2], (-1.0, 0.0))
@@ -268,6 +255,7 @@ def test_turtle_vectors_start_angle_zero():
 
 def test_turtle_vectors_nonzero_start_angle():
     vecs = _turtle_vectors(np.pi / 2, np.pi / 2)
+    assert vecs is not None
     assert np.allclose(vecs[0], (0.0, 1.0))
 
 

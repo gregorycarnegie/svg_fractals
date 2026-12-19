@@ -2,48 +2,35 @@ import re
 
 import numpy as np
 
-
 _FULL_TURN = 2 * np.pi
 
 
-def lsystem(axioms: str, rules: dict, iterations: int) -> str:
+def lsystem(axioms: str, rules: dict[str, str], iterations: int) -> str:
+    if iterations < 0:
+        raise ValueError("iterations must be >= 0")
     for _ in range(iterations):
         axioms = "".join(rules.get(axiom, axiom) for axiom in axioms)
     return axioms
 
 
-def append_instructions(
-    n: int | float,
-    c: float,
-    w: str,
-    x: int | float | np.float64,
-    y: int | float | np.float64,
-    z: np.ndarray,
-    dtype: type,
-) -> tuple[np.float64, np.float64, np.ndarray]:
-    if dtype in {int, np.int_}:
-        a = np.sin([n + 0.5 * np.pi, n]).astype(int)
-    else:
-        a = np.sin([n + 0.5 * np.pi, n])
-    x += w * np.dot(a, c)
-    y -= w * np.dot(np.fliplr([a])[0], c)
-    z = np.append(z, [[x, y]], axis=0)
-    return x, y, z
+def _validate_order(order: int) -> None:
+    if order < 1:
+        raise ValueError("order must be >= 1")
 
 
 def reduce_instructions(
-    x: int | float | np.float64,
-    y: int | float | np.float64,
+    x: float | np.float64,
+    y: float | np.float64,
     z: np.ndarray,
-    mult: tuple,
+    mult: tuple[tuple[int, str], ...],
     constant: float,
     sequence: str,
     theta: float,
-    c,
+    c: tuple[float, float],
     dtype: type,
 ) -> np.ndarray:
-    for i in range(2, -1, -1):
-        sequence = re.sub("F" * mult[i][0], mult[i][1], sequence)
+    for length, replacement in reversed(mult):
+        sequence = re.sub("F" * length, replacement, sequence)
 
     widths = {char: constant * length for length, char in mult}
     points = np.empty(
@@ -102,7 +89,9 @@ def _direction_count(theta: float) -> int | None:
     return None
 
 
-def _reduce_vector(angle: float, c, dtype: type) -> tuple[float, float]:
+def _reduce_vector(
+    angle: float, c: tuple[float, float], dtype: type
+) -> tuple[float, float]:
     if c[0]:
         dx, dy = np.cos(angle), -np.sin(angle)
     else:
@@ -113,7 +102,7 @@ def _reduce_vector(angle: float, c, dtype: type) -> tuple[float, float]:
 
 
 def _reduce_vectors(
-    theta: float, c, dtype: type
+    theta: float, c: tuple[float, float], dtype: type
 ) -> tuple[tuple[float, float], ...] | None:
     count = _direction_count(theta)
     if count is None:
@@ -175,7 +164,8 @@ def _turtle(
     return points[:point_index]
 
 
-def hilbert(step_length: int | float, order: int) -> np.ndarray:
+def hilbert(step_length: float, order: int) -> np.ndarray:
+    _validate_order(order)
     constant = step_length * (pow(0.5, order))
     x, y = (
         step_length * (pow(0.5, order + 1) - 0.5),
@@ -198,6 +188,7 @@ def hilbert(step_length: int | float, order: int) -> np.ndarray:
 
 
 def sierpinski_arrowhead(step_length: float, order: int) -> np.ndarray:
+    _validate_order(order)
     step = step_length / pow(2, order)
     start_angle = np.pi / 3 if order % 2 else 0.0
     sequence = lsystem("A", {"A": "B_A_B", "B": "A+B+A"}, order)
@@ -205,13 +196,17 @@ def sierpinski_arrowhead(step_length: float, order: int) -> np.ndarray:
 
 
 def dragon(step_length: float, order: int) -> np.ndarray:
+    _validate_order(order)
     step = step_length * pow(2, -order / 2)
     sequence = lsystem("F", {"F": "F+G", "G": "F_G"}, order)
     return _turtle(sequence, step, np.pi / 2, "FG")
 
 
-def gosper(step_length: int | float, order: int, x, y) -> np.ndarray:
-    constant = step_length * (pow(0.5, 3))
+def gosper(
+    step_length: float, order: int, x: float = 0.0, y: float = 0.0
+) -> np.ndarray:
+    _validate_order(order)
+    constant = step_length / pow(7, order / 2)
     z = np.array([[x, y]])
     sequence = lsystem("A", {"A": "A_B__B+A++AA+B_", "B": "+A_BB__B_A++A+B"}, order)
     sequence = re.sub("[AB]", "F", sequence)
@@ -228,7 +223,8 @@ def gosper(step_length: int | float, order: int, x, y) -> np.ndarray:
     )
 
 
-def peano(step_length: int | float, order: int) -> np.ndarray:
+def peano(step_length: float, order: int) -> np.ndarray:
+    _validate_order(order)
     constant = 0.95 * step_length / (pow(3, order) - 1)
     x = y = 0.5 * step_length * 0.95
     sequence, z = generate_sequence(
@@ -247,7 +243,8 @@ def peano(step_length: int | float, order: int) -> np.ndarray:
     )
 
 
-def moore(step_length: int | float, order: int) -> np.ndarray:
+def moore(step_length: float, order: int) -> np.ndarray:
+    _validate_order(order)
     constant = step_length / (pow(2, order + 1))
     x, y = -constant * 0.5, (step_length - constant) * 0.5
     sequence, z = generate_sequence(

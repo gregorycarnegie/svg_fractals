@@ -1,11 +1,11 @@
 # SVG Fractals
 
-[![Python >=3.14](https://img.shields.io/badge/python-%3E%3D3.14-blue)](https://www.python.org/)
+[![Python >=3.11](https://img.shields.io/badge/python-%3E%3D3.11-blue)](https://www.python.org/)
 [![Built with uv](https://img.shields.io/badge/built%20with-uv-5C6BC0)](https://docs.astral.sh/uv/)
 [![Output: SVG](https://img.shields.io/badge/output-SVG-brightgreen)](https://www.w3.org/Graphics/SVG/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Generate SVG artwork from classic space-filling fractals. Choose a pattern, colours, and iteration depth — or hit Randomise and let the generator decide.
+Generate SVG artwork from classic space-filling and recursive fractals. Choose a pattern, colours, and iteration depth — or hit Randomise and let the generator decide.
 
 ![Example SVG fractal](svgs/example.svg)
 
@@ -13,8 +13,10 @@ Generate SVG artwork from classic space-filling fractals. Choose a pattern, colo
 
 - Hilbert curve
 - Gosper curve
-- Moore curve
 - Peano curve
+- Moore curve
+- Sierpinski arrowhead curve
+- Dragon curve
 
 ## Installation
 
@@ -40,26 +42,33 @@ uv run python main.py
 
 Prompts for a file name and whether to use random mode. SVG files are written to `svgs/`.
 
-### Tests
+### Tests, Linting & Type Checking
 
 ```powershell
 uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run ty check
 ```
 
 ## Project structure
 
 ```
-app.py                  Web UI (FastAPI)
-main.py                 CLI entry point
+app.py                    Web UI and API (FastAPI)
+main.py                   CLI entry point
 fractals/
-  data.py               Weighted colour and pattern tables
-  fractal_funcs.py      Drawing logic and public API
-  utils.py              L-system engine and geometry helpers
+  fractal_funcs.py        SVG generation, validation, and public API
+  utils.py                L-system engine and geometry helpers
+static/
+  index.html              Web UI markup
+  styles.css              Web UI styles
+  app.js                  Web UI client logic
 tests/
-  test_fractal_funcs.py Tests for drawing helpers
-  test_utils.py         Tests for L-system and fractal generators
+  test_app.py             Tests for FastAPI endpoints and validation
+  test_fractal_funcs.py   Tests for SVG generation, bounds, and CLI helpers
+  test_utils.py           Tests for L-system and fractal generators
 svgs/
-  example.svg           Example output
+  example.svg             Example output
 ```
 
 ## License

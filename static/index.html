@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SVG Fractal Generator</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<header>SVG Fractal Generator</header>
+
+<main>
+  <div class="panel">
+
+    <div class="field">
+      <label for="pattern">Pattern</label>
+      <select id="pattern">
+        <option value="hilbert">Hilbert</option>
+        <option value="gosper">Gosper</option>
+        <option value="peano">Peano</option>
+        <option value="moore">Moore</option>
+        <option value="sierpinski">Sierpinski</option>
+        <option value="dragon">Dragon</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="iterations">Iterations</label>
+      <div class="slider-row">
+        <input type="range" id="iterations" min="1" max="6" value="2">
+        <span class="iter-val" id="iter-display">2</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="background">Background</label>
+      <div class="colour-row">
+        <input type="color" id="background" value="#1a1a2e">
+        <span class="hex-label" id="bg-hex">#1a1a2e</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="colour">Pattern colour</label>
+      <div class="colour-row">
+        <input type="color" id="colour" value="#5b8dee">
+        <span class="hex-label" id="col-hex">#5b8dee</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <button class="btn-generate" id="btn-gen" type="button">Generate</button>
+    <button class="btn-randomise" id="btn-rand" type="button">Randomise</button>
+    <button class="btn-download" id="btn-dl" type="button" disabled>Download SVG</button>
+
+  </div>
+
+  <div class="preview">
+    <div id="svg-wrap">
+      <span id="placeholder">Click Generate to preview</span>
+    </div>
+    <div id="error-banner" role="alert"></div>
+    <div id="spinner">Generating&hellip;</div>
+  </div>
+</main>
+
+<script id="iter-ranges" type="application/json">__ITER_RANGES__</script>
+<script src="/static/app.js" defer></script>
+
+</body>
+</html>
