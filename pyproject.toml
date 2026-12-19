@@ -11,7 +11,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "crosshair-tool>=0.0.118",
     "httpx2>=2.18.1",
+    "hypothesis>=6.177.1",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
     "ty>=1.5.0",

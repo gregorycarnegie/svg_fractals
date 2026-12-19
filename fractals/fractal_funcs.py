@@ -100,11 +100,13 @@ def _random_hex(hue: float | None = None) -> str:
 def _fit_points(pts: np.ndarray, target_size: float = FIT_TARGET_SIZE) -> np.ndarray:
     mins = pts.min(axis=0)
     maxs = pts.max(axis=0)
-    centered = pts - (mins + maxs) / 2
-    max_span = float(np.max(maxs - mins))
+    spans = maxs - mins
+    max_span = float(np.max(spans))
     if max_span > 0:
-        centered = centered * (target_size / max_span)
-    return centered
+        normalized = (pts - mins) / max_span
+        center_norm = (spans / max_span) / 2
+        return (normalized - center_norm) * target_size
+    return pts - mins
 
 
 def _stroke_width(pattern: str, iterations: int) -> int:

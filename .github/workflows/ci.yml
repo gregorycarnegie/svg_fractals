@@ -26,5 +26,8 @@ jobs:
       - name: Type check
         run: uv run ty check
 
-      - name: Run tests
+      - name: Run tests & Z3 proofs
         run: uv run pytest
+
+      - name: Symbolic verification (CrossHair)
+        run: uv run crosshair check verification/contracts.py --per_condition_timeout=5

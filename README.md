@@ -42,10 +42,11 @@ uv run python main.py
 
 Prompts for a file name and whether to use random mode. SVG files are written to `svgs/`.
 
-### Tests, Linting & Type Checking
+### Tests, Verification, Linting & Type Checking
 
 ```powershell
 uv run pytest
+uv run crosshair check verification/contracts.py
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check
@@ -63,10 +64,14 @@ static/
   index.html              Web UI markup
   styles.css              Web UI styles
   app.js                  Web UI client logic
+verification/
+  contracts.py            CrossHair (Z3) symbolic execution contracts
 tests/
   test_app.py             Tests for FastAPI endpoints and validation
   test_fractal_funcs.py   Tests for SVG generation, bounds, and CLI helpers
   test_utils.py           Tests for L-system and fractal generators
+  test_verification.py    Exhaustive (39-state) & Hypothesis property tests
+  test_z3_proofs.py       Unbounded Z3 SMT mathematical proofs
 svgs/
   example.svg             Example output
 ```
