@@ -8,8 +8,10 @@ _FULL_TURN = 2 * np.pi
 def lsystem(axioms: str, rules: dict[str, str], iterations: int) -> str:
     if iterations < 0:
         raise ValueError("iterations must be >= 0")
+    # Multi-char keys could never match a single character, so dropping them keeps behaviour.
+    table = str.maketrans({k: v for k, v in rules.items() if len(k) == 1})
     for _ in range(iterations):
-        axioms = "".join(rules.get(axiom, axiom) for axiom in axioms)
+        axioms = axioms.translate(table)
     return axioms
 
 
@@ -30,40 +32,19 @@ def reduce_instructions(
     dtype: type,
 ) -> np.ndarray:
     for length, replacement in reversed(mult):
-        sequence = re.sub("F" * length, replacement, sequence)
+        sequence = sequence.replace("F" * length, replacement)
 
-    widths = {char: constant * length for length, char in mult}
-    points = np.empty(
-        (len(z) + sum(sequence.count(char) for char in widths), 2), dtype=float
+    walked = _walk(
+        sequence,
+        theta,
+        {char: constant * length for length, char in mult},
+        _reduce_vectors(theta, c, dtype),
+        lambda a: np.array([_reduce_vector(v, c, dtype) for v in a]).reshape(-1, 2),
+        0.0,
+        x,
+        y,
     )
-    points[: len(z)] = z
-    point_index = len(z)
-
-    vectors = _reduce_vectors(theta, c, dtype)
-    direction = 0
-    angle = 0.0
-
-    for char in sequence:
-        if char == "+":
-            direction = (
-                (direction + 1) % len(vectors) if vectors is not None else direction
-            )
-            angle += theta
-        elif char == "_":
-            direction = (
-                (direction - 1) % len(vectors) if vectors is not None else direction
-            )
-            angle -= theta
-        elif char in widths:
-            if vectors is None:
-                dx, dy = _reduce_vector(angle, c, dtype)
-            else:
-                dx, dy = vectors[direction]
-            x += widths[char] * dx
-            y += widths[char] * dy
-            points[point_index] = [x, y]
-            point_index += 1
-    return points[:point_index]
+    return np.concatenate((z, walked[1:]))
 
 
 def generate_sequence(
@@ -130,38 +111,51 @@ def _turtle_vectors(
     )
 
 
+def _walk(
+    sequence: str,
+    theta: float,
+    widths: dict[str, float],
+    vectors: tuple[tuple[float, float], ...] | None,
+    angle_vectors,
+    start_angle: float,
+    x: float,
+    y: float,
+) -> np.ndarray:
+    """Walk the turtle in NumPy: "+"/"_" turn by theta, each widths char draws.
+
+    Returns [[x, y], one point per draw char]. Cumulative sums run in sequence
+    order, so results match an add-as-you-go Python loop bit for bit.
+    """
+    codes = np.frombuffer(sequence.encode("ascii"), dtype=np.uint8)
+    turns = (codes == ord("+")).astype(np.int64) - (codes == ord("_"))
+    lengths = np.zeros(256)
+    is_draw = np.zeros(256, dtype=bool)
+    for ch, width in widths.items():
+        lengths[ord(ch)] = width
+        is_draw[ord(ch)] = True
+    draw = is_draw[codes]
+    if vectors is not None:
+        deltas = np.asarray(vectors)[np.cumsum(turns)[draw] % len(vectors)]
+    else:
+        angles = np.cumsum(np.concatenate(([start_angle], turns * theta)))[1:]
+        deltas = angle_vectors(angles[draw])
+    steps = lengths[codes][draw, None] * deltas
+    return np.cumsum(np.vstack(([[x, y]], steps)), axis=0)
+
+
 def _turtle(
     sequence: str, step: float, theta: float, draw_chars: str, start_angle: float = 0.0
 ) -> np.ndarray:
-    x, y = 0.0, 0.0
-    angle = start_angle
-    draw_set = set(draw_chars)
-    points = np.empty((sum(ch in draw_set for ch in sequence) + 1, 2), dtype=float)
-    points[0] = [x, y]
-    point_index = 1
-    vectors = _turtle_vectors(theta, start_angle)
-    direction = 0
-    for ch in sequence:
-        if ch in draw_set:
-            if vectors is None:
-                dx, dy = np.cos(angle), np.sin(angle)
-            else:
-                dx, dy = vectors[direction]
-            x += step * dx
-            y += step * dy
-            points[point_index] = [x, y]
-            point_index += 1
-        elif ch == "+":
-            direction = (
-                (direction + 1) % len(vectors) if vectors is not None else direction
-            )
-            angle += theta
-        elif ch == "_":
-            direction = (
-                (direction - 1) % len(vectors) if vectors is not None else direction
-            )
-            angle -= theta
-    return points[:point_index]
+    return _walk(
+        sequence,
+        theta,
+        dict.fromkeys(draw_chars, step),
+        _turtle_vectors(theta, start_angle),
+        lambda a: np.column_stack((np.cos(a), np.sin(a))),
+        start_angle,
+        0.0,
+        0.0,
+    )
 
 
 def hilbert(step_length: float, order: int) -> np.ndarray:

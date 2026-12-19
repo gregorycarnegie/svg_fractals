@@ -145,10 +145,10 @@ def _format_coord(value: float) -> str:
 
 @lru_cache(maxsize=64)
 def _point_string(pattern: str, iterations: int) -> str:
-    return " ".join(
-        f"{_format_coord(x)},{_format_coord(y)}"
-        for x, y in _pattern_points(pattern, iterations)
-    )
+    pts = _pattern_points(pattern, iterations)
+    # Same rules as _format_coord, applied to the whole array at once.
+    pts = np.where(np.abs(pts) < 1e-12, 0.0, pts).tolist()
+    return " ".join(f"{x:.12g},{y:.12g}" for x, y in pts)
 
 
 def generate(pattern: str, background: str, colour: str, iterations: int) -> str:
